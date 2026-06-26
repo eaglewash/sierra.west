@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sierra West — Simulateur de production</title>
+<style>
+  :root{
+    --ink:#1a1a17; --paper:#f3efe7; --card:#fffdf8; --line:#d9d2c4;
+    --thread:#b4472b; --thread-dim:#c9745f; --good:#3f6f4f; --warn:#9a6a12;
+    --muted:#7d7567; --input:#fbf6e9; --input-border:#cdb98a; --soft:#f6f2e8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--paper);color:var(--ink);
+    font-family:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.55;padding:18px 14px 70px;max-width:580px;margin:0 auto}
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--thread);font-weight:700;margin-bottom:6px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+  .lede{color:var(--muted);font-size:13.5px;margin-bottom:8px;max-width:46ch}
+  .start-here{font-size:12.5px;background:#eef3ee;border:1px solid #c2d4c5;border-radius:10px;padding:10px 12px;margin-bottom:22px;color:#2f5240}
+  .start-here b{color:var(--good)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 15px;margin-bottom:14px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+  .card-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .card-label .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--thread);color:#fff;font-size:11px;flex:none}
+  .card-sub{font-size:12px;color:var(--muted);margin:-2px 0 14px 28px}
+
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .two{display:flex;gap:10px}
+  .two .field{flex:1}
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+  select,input[type=number]{width:100%;font-size:16px;font-family:inherit;color:var(--ink);
+    background:var(--input);border:1.5px solid var(--input-border);border-radius:9px;padding:11px 12px;
+    appearance:none;-webkit-appearance:none}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b4472b' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 13px center;padding-right:34px}
+  select:focus,input:focus{outline:none;border-color:var(--thread);box-shadow:0 0 0 3px rgba(180,71,43,.15)}
+  select:disabled{opacity:.55}
+
+  .ex{font-size:12.5px;color:var(--thread-dim);margin-top:7px;line-height:1.45;padding-left:10px;border-left:2px solid var(--thread)}
+  .ex b{color:var(--thread);font-weight:700}
+  .exmini{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4}
+  details.more{margin-top:7px}
+  details.more summary{font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px;user-select:none}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary::before{content:"＋ en savoir plus"}
+  details.more[open] summary::before{content:"− replier"}
+  details.more .body{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:6px;padding:9px 11px;background:var(--soft);border-radius:8px}
+
+  .priceline{display:flex;align-items:center;gap:8px}
+  .priceline input{flex:1}
+  .btn{font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;color:var(--thread);background:#f6ece6;border:1.5px solid var(--thread-dim);border-radius:9px;padding:11px 12px;cursor:pointer}
+  .btn:active{background:#efd9cf}
+
+  .pos{margin-top:12px}
+  .pos-bar{position:relative;height:8px;border-radius:5px;background:linear-gradient(90deg,#cfe0d2 0%,#e7d6a6 50%,#e4c1b4 100%);margin:7px 0 6px}
+  .pos-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--thread);transform:translate(-50%,-50%);transition:left .18s ease}
+  .pos-labels{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .pos-tag{font-size:12.5px;margin-top:8px;color:var(--ink);line-height:1.5}
+  .pos-tag b{color:var(--thread)}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #efe9dc}
+  .toggle-row:first-of-type{border-top:none}
+  .toggle-row .tl{font-size:13px;font-weight:600}
+  .toggle-row .td{font-size:11.5px;color:var(--muted);margin-top:1px;max-width:34ch}
+  .toggle-row input[type=number]{width:96px;flex:none}
+  .switch{position:relative;display:inline-block;width:50px;height:28px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .slider{position:absolute;inset:0;cursor:pointer;background:#d9d2c4;border-radius:28px;transition:.2s}
+  .switch .slider::before{content:"";position:absolute;height:22px;width:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .switch input:checked + .slider{background:var(--good)}
+  .switch input:checked + .slider::before{transform:translateX(22px)}
+
+  .row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;font-size:14px;gap:12px}
+  .row + .row{border-top:1px solid #efe9dc}
+  .row .k{color:var(--muted)}
+  .row .k small{display:block;font-size:11px;color:var(--muted);font-weight:400;opacity:.85}
+  .row .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:right}
+  .row.total{margin-top:4px;border-top:2px solid var(--ink);padding-top:11px}
+  .row.total .k{color:var(--ink);font-weight:700}
+  .row.total .v{font-size:19px;font-weight:800;color:var(--thread)}
+  .row.muted .v{color:var(--muted)}
+  .vsub{display:block;font-size:11px;color:var(--muted);font-weight:600}
+
+  .marge-hero{text-align:center;padding:6px 0 2px}
+  .marge-hero .big{font-family:Georgia,serif;font-size:40px;font-weight:700;color:var(--good);font-variant-numeric:tabular-nums;line-height:1}
+  .marge-hero .range{font-size:13px;color:var(--muted);margin-top:6px}
+  .marge-hero .pct{font-size:15px;color:var(--good);font-weight:700;margin-top:4px}
+  .marge-hero .cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:700}
+  .verdict{font-size:12.5px;margin-top:12px;padding:10px 12px;border-radius:9px;background:var(--soft);line-height:1.5}
+  .verdict b{font-weight:700}
+  .chips{display:flex;gap:10px;margin-top:12px}
+  .chip{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 8px;text-align:center}
+  .chip .cv{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+  .chip .cl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:2px;font-weight:700}
+
+  .serie-grid{display:flex;gap:10px;margin-top:13px}
+  .serie-grid .chip .cv{font-size:15px}
+  .serie-grid .chip.hl{background:#eef3ee;border-color:#c2d4c5}
+  .serie-grid .chip.hl .cv{color:var(--good)}
+  .breakeven{font-size:12.5px;color:var(--muted);margin-top:14px;text-align:center;padding-top:12px;border-top:1px dashed var(--line);line-height:1.5}
+  .breakeven b{color:var(--good)}
+  .estim-box{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-bottom:13px}
+  .estim-line{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;padding:3px 0}
+  .estim-line b{font-variant-numeric:tabular-nums;font-size:15px}
+  .estim-line b.good{color:var(--good)}
+  .estim-line small{font-size:11px;color:var(--muted);font-weight:400}
+  .estim-bar{height:9px;border-radius:5px;background:#e4ddcf;overflow:hidden;margin:9px 0 8px}
+  .estim-fill{height:100%;background:linear-gradient(90deg,var(--good),#5c8f6c);border-radius:5px;transition:width .25s ease}
+  .estim-note{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .estim-note b{color:var(--ink)}
+  .moqwarn{font-size:12px;color:var(--warn);margin-top:10px;padding:9px 11px;background:#faf3e2;border-radius:8px;line-height:1.45;display:none}
+  .moqwarn.show{display:block}
+  .moqwarn b{color:var(--warn)}
+
+  .learn h2{font-family:Georgia,serif;font-size:19px;margin-bottom:4px}
+  .learn .gloss dt{font-size:13px;font-weight:700;margin-top:11px;color:var(--thread)}
+  .learn .gloss dd{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+  .learn details{border-top:1px solid #efe9dc;padding:11px 0}
+  .learn details summary{font-size:13.5px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .learn details summary::-webkit-details-marker{display:none}
+  .learn details summary::after{content:"＋";color:var(--thread);font-weight:700}
+  .learn details[open] summary::after{content:"−"}
+  .learn details .body{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+  .learn details .body b{color:var(--ink)}
+
+  .note{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:6px;padding-top:14px;border-top:1px dashed var(--line)}
+  .note b{color:var(--ink)}
+  @media (prefers-reduced-motion:no-preference){.v,.big,.cv{transition:color .15s ease}}
+</style>
+</head>
+<body>
+  <div class="eyebrow">Sierra West</div>
+  <h1>Simulateur de production</h1>
+  <p class="lede">Compose une pièce de A à Z et obtiens un chiffrage réaliste en fourchette, comme un vrai devis. Pensé pour démarrer sans rien connaître au textile.</p>
+  <div class="start-here">👉 <b>Comment lire les prix ?</b> Les coûts s'affichent en <b>fourchette mini–maxi</b> car un devis réel varie selon le fournisseur, le coloris et la quantité. Le mini = scénario favorable, le maxi = prudent. Déroule chaque menu : sous chaque choix, une explication apparaît.</div>
+
+  <!-- 1. PRODUIT -->
+  <div class="card">
+    <div class="card-label"><span class="n">1</span>La pièce</div>
+    <div class="card-sub">Quel vêtement, dans quelle matière.</div>
+    <div class="field">
+      <label for="produit">Type de produit</label>
+      <select id="produit"></select>
+      <div class="ex" id="ex-produit"></div>
+      <details class="more"><summary></summary><div class="body" id="d-produit"></div></details>
+    </div>
+    <div class="field">
+      <label for="tissu">Tissu / grammage</label>
+      <select id="tissu"></select>
+      <div class="ex" id="ex-tissu"></div>
+      <details class="more"><summary></summary><div class="body" id="d-tissu"></div></details>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="matiere">Matière</label>
+        <select id="matiere"></select>
+      </div>
+      <div class="field">
+        <label for="coloris">Coloris</label>
+        <select id="coloris"></select>
+      </div>
+    </div>
+    <div class="exmini" id="ex-matiere"></div>
+    <div class="exmini" id="ex-coloris"></div>
+    <div class="two" style="margin-top:14px">
+      <div class="field">
+        <label for="taille">Taille</label>
+        <select id="taille"></select>
+      </div>
+      <div class="field">
+        <label for="coupe">Coupe</label>
+        <select id="coupe"></select>
+      </div>
+    </div>
+    <div class="ex" id="ex-coupe"></div>
+    <details class="more"><summary></summary><div class="body" id="d-coupe"></div></details>
+    <div class="field" style="margin-top:14px">
+      <label for="finition">Finitions</label>
+      <select id="finition"></select>
+      <div class="exmini" id="ex-finition"></div>
+    </div>
+  </div>
+
+  <!-- 2. MARQUAGE -->
+  <div class="card">
+    <div class="card-label"><span class="n">2</span>Marquage</div>
+    <div class="card-sub">Comment ton logo / visuel est appliqué.</div>
+    <div class="two">
+      <div class="field">
+        <label for="marquage">Technique</label>
+        <select id="marquage"></select>
+      </div>
+      <div class="field">
+        <label for="empl">Emplacements</label>
+        <select id="empl">
+          <option value="1">1 (poitrine)</option>
+          <option value="2">2 (+ dos / manche)</option>
+          <option value="3">3 emplacements</option>
+        </select>
+      </div>
+    </div>
+    <div class="ex" id="ex-marquage"></div>
+    <details class="more"><summary></summary><div class="body" id="d-marquage"></div></details>
+  </div>
+
+  <!-- 3. FOURNISSEUR & QUANTITE -->
+  <div class="card">
+    <div class="card-label"><span class="n">3</span>Fournisseur &amp; quantité</div>
+    <div class="card-sub">L'origine change le prix, le minimum de commande et les frais d'import. La quantité déclenche des remises.</div>
+    <div class="field">
+      <label for="fournisseur">Profil de fournisseur</label>
+      <select id="fournisseur"></select>
+      <div class="exmini" id="ex-fournisseur"></div>
+    </div>
+    <div class="field">
+      <label for="qte">Quantité produite</label>
+      <input type="number" id="qte" value="20" min="1" step="1" inputmode="numeric">
+      <div class="exmini" id="ex-qte"></div>
+    </div>
+    <div class="moqwarn" id="moqwarn"></div>
+  </div>
+
+  <!-- 4. PRIX -->
+  <div class="card">
+    <div class="card-label"><span class="n">4</span>Prix de vente</div>
+    <div class="card-sub">Combien tu vends la pièce au client final (TTC).</div>
+    <div class="field">
+      <div class="priceline">
+        <input type="number" id="prix" value="75" min="0" step="1" inputmode="decimal" aria-label="Prix de vente">
+        <button class="btn" id="suggest" type="button">Suggérer ×2,8</button>
+      </div>
+      <div class="pos">
+        <div class="pos-bar"><div class="pos-dot" id="pos-dot" style="left:50%"></div></div>
+        <div class="pos-labels"><span>Accessible</span><span>Premium</span><span>Luxe</span></div>
+        <div class="pos-tag" id="pos-tag"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. COUTS CACHES -->
+  <div class="card">
+    <div class="card-label"><span class="n">5</span>Coûts &amp; taxes</div>
+    <div class="card-sub">TVA et frais souvent oubliés. Les vrais tueurs de marge.</div>
+    <div class="toggle-row">
+      <div><div class="tl">TVA (%)</div><div class="td">Reversée à l'État : sur un prix TTC, elle n'est jamais ta marge.</div></div>
+      <input type="number" id="tva" value="20" min="0" max="30" step="0.1" inputmode="decimal" aria-label="TVA">
+    </div>
+    <div class="toggle-row">
+      <div><div class="tl">Port offert (€)</div><div class="td">Si tu offres la livraison, son coût mange ta marge.</div></div>
+      <input type="number" id="port" value="0" min="0" step="0.5" inputmode="decimal" aria-label="Port offert">
+    </div>
+    <div class="toggle-row">
+      <div><div class="tl">Pub par pièce vendue (€)</div><div class="td">Budget marketing divisé par le nombre de ventes.</div></div>
+      <input type="number" id="pub" value="0" min="0" step="0.5" inputmode="decimal" aria-label="Pub par pièce">
+    </div>
+  </div>
+
+  <!-- 5b. ESTIMATION INVENDUS -->
+  <div class="card">
+    <div class="card-label"><span class="n">5</span><span style="font-size:11px">bis</span>&nbsp;Vais-je tout vendre ?</div>
+    <div class="card-sub">Plutôt que deviner un taux d'invendus, laisse l'outil l'estimer selon la quantité que tu produis.</div>
+    <div class="toggle-row">
+      <div><div class="tl">Estimer le risque d'invendus</div><div class="td">OFF = tu pars du principe que tu vends tout. ON = l'outil calcule un risque réaliste qui grandit avec la quantité.</div></div>
+      <label class="switch"><input type="checkbox" id="estim" checked><span class="slider"></span></label>
+    </div>
+    <div class="field" id="estim-wrap" style="margin-top:12px">
+      <label for="situation">Ta situation pour vendre</label>
+      <select id="situation">
+        <option value="0" selected>Je démarre, peu ou pas d'audience</option>
+        <option value="1">Petite communauté déjà intéressée</option>
+        <option value="2">Bonne base de clients / précommandes</option>
+      </select>
+      <div class="exmini" id="ex-estim"></div>
+    </div>
+  </div>
+
+  <!-- 6. COUT DE REVIENT -->
+  <div class="card">
+    <div class="card-label"><span class="n">6</span>Coût de revient par pièce</div>
+    <div class="card-sub">Fourchette mini–maxi, dégressif quantité appliqué.</div>
+    <div class="row sub"><span class="k">Coût du vierge<small id="c-vierge-note"></small></span><span class="v" id="c-vierge">—</span></div>
+    <div class="row sub"><span class="k">Surcoût coupe</span><span class="v" id="c-coupe">—</span></div>
+    <div class="row sub"><span class="k">Coloris + finitions</span><span class="v" id="c-extra">—</span></div>
+    <div class="row sub"><span class="k">Marquage <span id="c-marq-n"></span></span><span class="v" id="c-marq">—</span></div>
+    <div class="row sub"><span class="k">Emballage / étiquette</span><span class="v" id="c-emb">—</span></div>
+    <div class="row sub muted" id="r-import"><span class="k">Frais d'import / douane</span><span class="v" id="c-import">—</span></div>
+    <div class="row sub muted" id="r-setup"><span class="k">Setup marquage<small id="c-setup-note">réparti sur la série</small></span><span class="v" id="c-setup">—</span></div>
+    <div class="row sub muted" id="r-port"><span class="k">Port offert</span><span class="v" id="c-port">—</span></div>
+    <div class="row sub muted" id="r-pub"><span class="k">Pub / pièce</span><span class="v" id="c-pub">—</span></div>
+    <div class="row sub muted" id="r-retour"><span class="k">Surcoût retours/invendus<small>réparti sur les vendues</small></span><span class="v" id="c-retour">—</span></div>
+    <div class="row total"><span class="k">Coût de revient réel</span><span class="v" id="c-total">—</span></div>
+  </div>
+
+  <!-- 7. MARGE -->
+  <div class="card">
+    <div class="card-label"><span class="n">7</span>Marge par pièce</div>
+    <div class="card-sub">Hors TVA (la TVA n'est jamais ta marge).</div>
+    <div class="marge-hero">
+      <div class="cap">Marge nette estimée</div>
+      <div class="big" id="m-eur">—</div>
+      <div class="range" id="m-range"></div>
+      <div class="pct" id="m-pct">—</div>
+    </div>
+    <div class="chips">
+      <div class="chip"><div class="cv" id="m-ht">—</div><div class="cl">Prix HT</div></div>
+      <div class="chip"><div class="cv" id="m-coef">—</div><div class="cl">Coefficient</div></div>
+      <div class="chip"><div class="cv" id="m-marquepct">—</div><div class="cl">Marge brute</div></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <!-- 8. SERIE -->
+  <div class="card">
+    <div class="card-label"><span class="n">8</span>Projection sur la série</div>
+    <div class="card-sub" id="serie-sub">Ce que donne ton lot, en tenant compte des ventes réellement probables.</div>
+    <div class="estim-box" id="estim-box">
+      <div class="estim-line"><span>Pièces produites</span><b id="e-prod">—</b></div>
+      <div class="estim-line"><span>Ventes estimées <small id="e-rate"></small></span><b id="e-sold" class="good">—</b></div>
+      <div class="estim-bar"><div class="estim-fill" id="e-fill"></div></div>
+      <div class="estim-note" id="e-note"></div>
+    </div>
+    <div class="serie-grid">
+      <div class="chip"><div class="cv" id="s-cout">—</div><div class="cl">Investissement</div></div>
+      <div class="chip"><div class="cv" id="s-ca">—</div><div class="cl" id="s-ca-label">CA TTC estimé</div></div>
+      <div class="chip hl"><div class="cv" id="s-marge">—</div><div class="cl">Marge nette estimée</div></div>
+    </div>
+    <div class="breakeven" id="breakeven">—</div>
+  </div>
+
+  <!-- 9. COMPRENDRE -->
+  <div class="card learn">
+    <div class="card-label"><span class="n">9</span>Comprendre chaque chiffre</div>
+    <div class="card-sub">Le cours accéléré. Déroule ce qui t'intéresse.</div>
+
+    <details><summary>Pourquoi des fourchettes mini–maxi ?</summary><div class="body">Aucun fournisseur n'a un prix unique : il dépend du coloris, de la quantité, des finitions et du moment. Le <b>mini</b> correspond à un scénario favorable (gros volume, couleur en stock, atelier compétitif), le <b>maxi</b> à un scénario prudent. La vérité de ton projet est quelque part entre les deux — d'où l'importance de demander de vrais devis. Raisonne toujours sur le maxi pour ne pas avoir de mauvaise surprise.</div></details>
+
+    <details><summary>TVA : pourquoi elle n'est jamais ta marge</summary><div class="body">Quand tu vends 75 € TTC avec 20 % de TVA, tu encaisses 75 € mais tu dois reverser 12,50 € à l'État (la part de TVA). Ton « vrai » chiffre d'affaires est donc le <b>prix HT</b> (62,50 €). Beaucoup de débutants calculent leur marge sur le TTC et se croient plus riches qu'ils ne le sont. Ici, la marge est calculée sur le HT, ce qui est la bonne méthode. Note : tu ne factures la TVA que si tu y es assujetti (au-delà des seuils de la micro-entreprise).</div></details>
+
+    <details><summary>Le dégressif : produire plus coûte moins cher à l'unité</summary><div class="body">Les fournisseurs baissent leur prix unitaire quand tu commandes en volume : les frais fixes (réglages machine, mise en route) se répartissent sur plus de pièces. Ici, le coût unitaire baisse automatiquement à partir de 20, 50, 100 et 200 pièces. C'est le cœur du dilemme du débutant : <b>petite série = coût unitaire élevé mais risque faible ; grande série = coût bas mais trésorerie immobilisée.</b></div></details>
+
+    <details><summary>Frais d'import / douane : le piège de l'Asie</summary><div class="body">Produire en Asie coûte bien moins cher à l'unité, mais à l'entrée en UE tu paies des droits de douane et la TVA à l'import (souvent 10-20 % de la valeur), plus le transport et les délais. Pour une petite série, ces frais peuvent annuler l'économie réalisée. C'est pour ça qu'au démarrage, le Portugal (pas de douane, MOQ bas) est souvent plus malin que l'Asie.</div></details>
+
+    <details><summary>C'est quoi un MOQ, et pourquoi ça compte</summary><div class="body">Le <b>MOQ</b> (Minimum Order Quantity) est le nombre minimum de pièces qu'un fournisseur accepte de produire. Certains acceptent 1 pièce, d'autres exigent 50 ou 100. Un beau tissu avec un MOQ de 100 pièces, c'est 100 pièces à financer et stocker avant la première vente. L'outil te prévient quand ta quantité est sous le MOQ du fournisseur ou de la technique choisie.</div></details>
+
+    <details><summary>Marge nette, marge brute, coefficient</summary><div class="body">La <b>marge brute</b> = prix − coût du produit, en %. La <b>marge nette</b> retire en plus TVA, frais de paiement, port, pub, retours : c'est ce qu'il te reste vraiment. Le <b>coefficient</b> est le multiplicateur entre coût et prix (coef ×3 = prix triple du coût). Dans le textile, on vise souvent un coef entre 2,5 et 3.</div></details>
+
+    <details><summary>Pourquoi le prix de vente est ton meilleur levier</summary><div class="body">Baisser un coût de 2 € est difficile et long. Augmenter ton prix de 10 € est immédiat et part presque entièrement en marge. Un hoodie qui coûte 35 € vendu 65 € te laisse ~28 € ; vendu 75 €, ~38 € — soit +35 % de marge sans rien changer à la production. Si ton image le permet, c'est le premier levier à actionner.</div></details>
+
+    <h2 style="margin-top:16px">Glossaire express</h2>
+    <dl class="gloss">
+      <dt>Grammage (g/m²)</dt><dd>Poids du tissu par m². Plus c'est haut, plus c'est épais, dense et qualitatif (et cher).</dd>
+      <dt>Vierge</dt><dd>Le vêtement nu, sans marquage, tel qu'il sort de chez le fabricant.</dd>
+      <dt>Coton peigné</dt><dd>Coton dont on a retiré les fibres courtes : plus doux, lisse et solide que le coton cardé.</dd>
+      <dt>GOTS</dt><dd>Label garantissant un coton biologique et une production respectueuse de l'environnement.</dd>
+      <dt>MOQ</dt><dd>Minimum Order Quantity : le nombre de pièces minimum qu'un fournisseur accepte de produire.</dd>
+      <dt>HT / TTC</dt><dd>HT = hors taxes (ton vrai CA). TTC = toutes taxes comprises (ce que paie le client).</dd>
+      <dt>Setup / digitisation</dt><dd>Frais fixes payés une fois pour préparer un marquage (écran de sérigraphie, fichier de broderie).</dd>
+      <dt>Coef</dt><dd>Multiplicateur entre coût de revient et prix de vente. Coef ×3 = prix triple du coût.</dd>
+    </dl>
+  </div>
+
+  <p class="note"><b>Tous les chiffres sont indicatifs</b> (fourchettes 2026). Prix, multiplicateurs de matière/fournisseur, paliers de dégressif et exemples sont modifiables dans le code (sections en haut du script). Seuls des devis réels de fabricants et des échantillons donneront tes vrais coûts.</p>
+<script>
+// ============================================================
+//  SIERRA WEST — base de données du simulateur (v3, chiffrage pro)
+//  Coûts donnés en fourchette [min, max] €. Tout est modifiable.
+// ============================================================
+
+// PRODUITS : label, coupes possibles (idx), prend grammage?, résumé, détail
+const PRODUITS = [
+  ["T-shirt",[0,1,2,3],true,
+   "La pièce d'entrée d'une collection : gros volume, faible coût, idéale pour tester des visuels.",
+   "Le t-shirt est presque toujours le produit qui se vend le plus en quantité. Comme il coûte peu à produire, c'est la pièce parfaite pour tester un design sans prendre de risque. Marge en € faible mais le volume compense. Conseil : commence par 2-3 t-shirts simples avant d'investir dans des pièces lourdes."],
+  ["Sweat / crewneck",[0,1,3],true,
+   "Col rond molletonné. Plus de matière qu'un tee, perçu plus qualitatif, marge en € plus élevée.",
+   "Le sweat à col rond est un intermédiaire : plus premium qu'un t-shirt, moins clivant qu'un hoodie. Il plaît à un public large car il se porte partout. Bon compromis pour monter en gamme sans aller directement sur le hoodie lourd."],
+  ["Hoodie",[0,1,3],true,
+   "La pièce centrale du streetwear : la plus chère à produire mais celle qui porte le mieux ton image.",
+   "Dans le streetwear, le hoodie est la pièce phare : c'est lui qui définit la perception de ta marque. C'est aussi le plus cher à produire et celui où une erreur de tissu se voit le plus. Investis ici en priorité sur le grammage et les finitions."],
+  ["Casquette",[4],false,
+   "Petit accessoire à forte marge, parfait en upsell. Broderie quasi obligatoire pour le rendu.",
+   "Accessoire malin : coût faible, marge élevée, se vend en complément (upsell). Le rendu attendu est la broderie. Attention : les fabricants imposent souvent un MOQ élevé (50-100 pièces)."],
+  ["Tote bag",[4],false,
+   "Le goodie malin : coût minime, sert de support de marque et de cadeau d'achat.",
+   "Coûte très peu et transforme tes clients en panneaux publicitaires. Souvent offert au-delà d'un montant d'achat pour augmenter le panier moyen. Reste rentable même offert vu son coût dérisoire."]
+];
+
+// TISSUS : label, [coût min, max] €, résumé, détail
+const TISSUS = [
+  ["140-160 g/m² (léger)",[3.5,6.0],
+   "Léger, un peu transparent — le tee promotionnel ou le basique d'été. Pas pour du premium.",
+   "Le grammage (g/m²) est le poids du tissu par m² : plus il est élevé, plus le tissu est épais et dense. En dessous de 180 g/m², le tissu est fin, parfois transparent sur le blanc. C'est le tissu des t-shirts offerts gratuitement."],
+  ["180 g/m²",[5.0,8.0],
+   "Standard du quotidien, type essentiels Uniqlo, Loom, Asphalte. Polyvalent, sans plus.",
+   "Le grammage des t-shirts « essentiels ». Bon pour un usage quotidien mais ça ne crie pas le premium. Correct pour démarrer petit budget."],
+  ["200 g/m²",[6.0,9.5],
+   "Bon équilibre tenue/confort (ex. GoudronBlanc). On commence à sentir la qualité.",
+   "À 200 g/m², le t-shirt tombe mieux, devient opaque, a une vraie tenue. Le point où le client commence à percevoir de la qualité au toucher."],
+  ["240 g/m² (premium)",[8.0,13.0],
+   "Le standard premium attendu aujourd'hui : opaque, structuré, tombe bien. Minimum « respectable ».",
+   "240 g/m² est le minimum attendu pour être considéré premium dans le streetwear actuel. Opaque même en blanc, garde sa forme lavage après lavage."],
+  ["280 g/m² (heavyweight)",[10.0,15.0],
+   "Présence physique immédiate, parfait en oversize streetwear. Trop chaud l'été.",
+   "Le t-shirt « heavyweight » : on sent le poids en main. Tissu des coupes oversize. Revers : rigide et trop chaud pour l'été. Réserve-le aux pièces statement."],
+  ["280 g/m² (sweat léger)",[11.0,17.0],
+   "Sweat de mi-saison. Correct, mais entrée de gamme côté sweat.",
+   "Pour un sweat/hoodie, 280 g/m² est le bas de l'échelle : ça fait le job en mi-saison mais reste entrée de gamme. Vise plutôt 320 g/m²+ si le sweat compte dans ta collection."],
+  ["320 g/m²",[15.0,22.0],
+   "Le sweet spot du streetwear premium standard : bonne densité, bon tombé.",
+   "320-360 g/m² = le « sweet spot » du hoodie streetwear : assez dense pour être qualitatif, pas trop lourd pour rester portable. Excellent défaut si tu hésites."],
+  ["350 g/m²",[18.0,26.0],
+   "La référence des marques « sérieuses ». Dense, durable, valeur perçue solide.",
+   "350-360 g/m² = grammage des marques streetwear établies. Dense, durable, la valeur perçue justifie un prix premium."],
+  ["400 g/m²",[22.0,30.0],
+   "Premium affirmé (façon Mutimer / Twojeys) : poids perceptible, pièce-statement.",
+   "400 g/m² = premier vrai palier « lourd ». Le client sent la différence en main. Territoire des marques premium affirmées. Attention au confort."],
+  ["450 g/m²",[27.0,36.0],
+   "Ultra-premium, pièce d'hiver lourde. Le grammage devient un argument marketing.",
+   "À 450 g/m², le grammage devient un argument de vente affichable. Pièce d'hiver chaude et imposante. Pour marques au positionnement haut de gamme assumé."],
+  ["500 g/m²",[30.0,42.0],
+   "Très lourd, « armure de coton ». Réservé aux drops signature haut de gamme.",
+   "500 g/m² = « armure de coton ». Très peu de marques y vont. Pour une pièce signature ou un drop limité où le poids fait partie de l'expérience."],
+  ["550+ g/m²",[36.0,50.0],
+   "Le maximum : chaque pièce pèse ~1 kg. Édition limitée, objet à posséder.",
+   "Au-delà de 550 g/m², chaque pièce pèse ~1 kg. L'extrême du marché, pensé comme objet de collection. Uniquement éditions très limitées."],
+  ["Coton canvas (accessoire)",[3.0,6.0],
+   "Toile robuste pour casquette/tote. Tient la broderie, durable.",
+   "Toile de coton épaisse, idéale pour totes et casquettes. Tient parfaitement la broderie et résiste à l'usage. Standard pour ce type de produit."]
+];
+const TISSUS_PAR_PRODUIT = { 0:[0,1,2,3,4], 1:[5,6,7], 2:[6,7,8,9,10,11], 3:[12], 4:[12] };
+
+// MATIÈRE : label, multiplicateur coût, résumé
+const MATIERES = [
+  ["Coton cardé (standard)",1.0,"Coton de base : fibres nettoyées mais courtes. Toucher correct, le moins cher."],
+  ["Coton peigné",1.18,"Fibres courtes retirées : plus doux, plus lisse, plus résistant. Le standard premium."],
+  ["Coton bio / GOTS",1.32,"Coton biologique certifié. Argument éthique fort, +30 % environ sur la matière."],
+  ["Mélange coton/poly (85/15)",0.95,"Un peu de polyester : moins de rétrécissement, tient mieux la forme. Légèrement moins cher."]
+];
+
+// COLORIS : label, surcoût € (fixe), résumé
+const COLORIS = [
+  ["Couleur en stock",0.0,"Coloris standard déjà disponible chez le fournisseur. Aucun surcoût."],
+  ["Blanc / écru",0.0,"Pas de teinture, mais exige un tissu opaque (donc plutôt un grammage élevé)."],
+  ["Coloris hors stock (teinture)",1.5,"Teinture sur mesure : léger surcoût et souvent un MOQ plus élevé."],
+  ["Teinture pigment / délavé",2.5,"Effet vintage délavé à la pièce. Rendu mode recherché, surcoût net."]
+];
+
+// FINITIONS : label, surcoût € (fixe), résumé  — cumulables côté UI via select simple
+const FINITIONS = [
+  ["Finitions standard",0.0,"Coutures simples, bords-côtes basiques. Le défaut, suffisant pour démarrer."],
+  ["Bords-côtes renforcés",1.5,"Poignets et col plus denses qui ne se détendent pas. Détail premium peu coûteux."],
+  ["Coutures doublées + bande propreté",2.5,"Épaules surpiquées, bande de propreté au col : finition d'atelier sérieux."],
+  ["Étiquettes tissées + patch",3.5,"Étiquette de marque tissée et patch cousu : forte montée en gamme perçue."]
+];
+
+// COUPES : label, surcoût tissu %, résumé, détail
+const COUPES = [
+  ["Classique / regular",0.0,
+   "Coupe droite près du corps. Le fit intemporel, peu de tissu gaspillé.",
+   "Suit le corps sans excès de tissu. Le plus économique en matière et le plus intemporel. Bon défaut."],
+  ["Oversize / boxy",0.15,
+   "Large et carré, le fit streetwear par excellence. +10-20 % de tissu.",
+   "LE fit streetwear actuel (large, épaules tombantes). Consomme 10-20 % de tissu en plus. Très demandé mais vieillit plus vite côté tendance."],
+  ["Cropped",-0.05,
+   "Court, s'arrête au-dessus de la taille. Moins de tissu, look mode.",
+   "Raccourcie, s'arrête au-dessus de la taille. Un peu moins de tissu. Parti pris mode plus clivant."],
+  ["Coupe ample (extra)",0.20,
+   "Très volumineux, épaules très tombantes. Le plus gourmand en matière.",
+   "Encore plus large que l'oversize. Le fit le plus cher en tissu (+20 %). Effet statement, public de niche."],
+  ["Taille unique",0.0,
+   "Accessoire à taille unique : pas de variation de coupe.",
+   "Les accessoires (casquettes, totes) n'ont pas de coupe variable."]
+];
+
+const TAILLES = [
+  ["XS / S",0.92,"Consomme moins de tissu : coût légèrement réduit."],
+  ["M",1.0,"Taille de référence pour le calcul."],
+  ["L",1.08,"Un peu plus de tissu que le M."],
+  ["XL",1.16,"≈16 % de tissu en plus que le M."],
+  ["XXL",1.24,"La taille la plus coûteuse en matière."]
+];
+const TAILLE_UNIQUE = [["Taille unique",1.0,"Pas de variation : accessoire à taille unique."]];
+
+// MARQUAGES : label, [coût min, max] €/emplacement, MOQ conseillé, frais fixe setup €, résumé, détail
+const MARQUAGES = [
+  ["Aucun",[0,0],1,0,
+   "Pièce vierge ou étiquette tissée seule. Coût zéro de marquage.",
+   "Aucun marquage imprimé. Le plus économique. Certaines marques minimalistes en font leur signature."],
+  ["DTF logo poitrine",[3.0,5.5],1,0,
+   "Transfert film à chaud : couleurs intenses, marche sur tout tissu. Idéal logo net, petite série.",
+   "Le DTF (Direct To Film) imprime ton visuel sur un film puis le transfère à chaud. Couleurs vives, tous tissus, pas de minimum : la technique reine des petites séries. Léger relief."],
+  ["DTF grand format",[5.5,9.0],1,0,
+   "Même technique en grand visuel dos/devant. Couvre les aplats colorés.",
+   "Le même DTF sur un grand visuel (dos/devant complet). Plus cher car plus de surface. Parfait pour les designs imposants en petite quantité."],
+  ["DTG (impression directe)",[5.0,8.0],1,0,
+   "Impression directe dans la fibre : toucher doux, parfait pour visuels détaillés et photos.",
+   "Le DTG imprime l'encre directement dans les fibres. Toucher très doux, idéal dégradés/photos. Mieux sur 100 % coton. Pas de minimum, moins durable que la sérigraphie."],
+  ["Broderie",[3.5,6.0],1,18,
+   "Fil cousu en relief : rendu premium, très durable. Le top pour logo/monogramme sobre.",
+   "La broderie coud ton logo avec du fil (relief). La plus premium et durable. Idéale logo/monogramme sobre. Limites : pas pour les détails fins ni les dégradés. Des frais fixes de digitisation (~18 €) s'ajoutent une fois au démarrage."],
+  ["Sérigraphie",[1.5,4.0],50,35,
+   "Encre via pochoir : couleurs vives, durables, mais rentable seulement dès ~50 pièces.",
+   "Applique l'encre via un pochoir, une couleur à la fois. Couleurs vives et durables, coût unitaire le plus bas… mais un écran à préparer par couleur (~35 € de setup), rentable seulement dès ~50 pièces."]
+];
+
+// FOURNISSEURS : label, multiplicateur coût, MOQ, taux import %, résumé
+const FOURNISSEURS = [
+  ["Portugal — low MOQ",1.0,1,0,
+   "Qualité européenne, minimum très bas (dès 1 pièce sur stock), pas de douane. Idéal pour démarrer."],
+  ["UE (autre atelier)",1.05,10,0,
+   "Atelier européen classique, MOQ ~10 pièces, pas de frais d'import. Bon équilibre."],
+  ["UK (post-Brexit)",1.0,10,8,
+   "Bonne qualité mais depuis le Brexit, compte des frais d'import/douane à l'entrée en UE."],
+  ["Asie — gros volume",0.6,50,14,
+   "Coût unitaire bas mais MOQ élevé (50-100+), longs délais et frais d'import/douane. Pour passer à l'échelle."]
+];
+
+// Postes annexes
+const ANNEXES = {
+  emballage:[1.5,2.5],   // étiquette + emballage / pièce (fourchette)
+  fraisPaiement:0.029,   // % du prix de vente (Stripe/Shopify)
+  tvaDefault:20          // % TVA France
+};
+const COEF_SUGGERE = 2.8;
+
+// Dégressif quantité : multiplicateur appliqué au coût unitaire selon le volume produit
+function degressifCoef(qte){
+  if(qte>=200) return 0.78;
+  if(qte>=100) return 0.85;
+  if(qte>=50)  return 0.92;
+  if(qte>=20)  return 0.97;
+  return 1.0; // < 20 pièces : plein tarif
+}
+function degressifLabel(qte){
+  if(qte>=200) return "−22 % (gros volume, 200+)";
+  if(qte>=100) return "−15 % (100+ pièces)";
+  if(qte>=50)  return "−8 % (50+ pièces)";
+  if(qte>=20)  return "−3 % (20+ pièces)";
+  return "plein tarif (< 20 pièces)";
+}
+
+// ---- Modèle d'estimation des ventes ----
+// Idée : en dessous d'un seuil "sûr", tu écoules tout (100%).
+// Au-delà, le taux d'écoulement décroît en douceur (pas linéairement) :
+// chaque pièce supplémentaire est un peu plus dure à vendre.
+// 'safe'  = pièces écoulées à coup sûr ; 'demande' = plafond réaliste de demande.
+const SITUATIONS = [
+  // démarrage : on écoule ~6 sans effort, la demande sature vite
+  {label:"Démarrage", safe:6,  demande:18, note:"Sans audience, tes premières ventes viennent de proches et de curieux. Au-delà d'une quinzaine de pièces, écouler devient nettement plus dur."},
+  // petite communauté
+  {label:"Communauté", safe:14, demande:45, note:"Avec une petite communauté engagée, tu écoules confortablement quelques dizaines de pièces avant de saturer."},
+  // bonne base / précommandes
+  {label:"Base solide", safe:30, demande:120, note:"Avec une vraie base de clients ou des précommandes, tu peux viser de plus gros volumes avec un risque d'invendu faible."}
+];
+
+// Renvoie le taux d'écoulement (0..1) pour une quantité produite donnée.
+function tauxEcoulement(qte, situIdx){
+  const s = SITUATIONS[situIdx] || SITUATIONS[0];
+  if(qte <= s.safe) return 1.0;            // tout vendu
+  // au-delà du seuil sûr : courbe de saturation douce vers 'demande'
+  // ventes = safe + (demande - safe) * (1 - e^(-k * (qte - safe)))
+  const k = 1 / (s.demande - s.safe);
+  const ventes = s.safe + (s.demande - s.safe) * (1 - Math.exp(-k * (qte - s.safe)));
+  return Math.min(1, ventes / qte);
+}
+function ventesEstimees(qte, situIdx){
+  return Math.max(0, Math.round(qte * tauxEcoulement(qte, situIdx)));
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const eur = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const eur0 = n => Math.round(n).toLocaleString('fr-FR')+' €';
+const rng = (a,b)=> Math.abs(a-b)<0.01 ? eur(a) : eur(a)+'  ›  '+eur(b);
+const rng0 = (a,b)=> Math.abs(a-b)<1 ? eur0(a) : eur0(a)+' › '+eur0(b);
+const num = (id,def=0)=>{const v=parseFloat($(id).value);return isNaN(v)?def:v;};
+
+function setOptions(sel,rows,idxList,defVal){
+  sel.innerHTML='';
+  idxList.forEach(i=>{const o=document.createElement('option');o.value=i;o.textContent=rows[i][0];sel.appendChild(o);});
+  if(defVal!=null && idxList.includes(defVal)) sel.value=defVal; else sel.selectedIndex=0;
+}
+function fillAll(sel,rows,defIdx){setOptions(sel,rows,rows.map((_,i)=>i),defIdx);}
+
+setOptions($('produit'),PRODUITS,[0,1,2,3,4],2);
+fillAll($('matiere'),MATIERES,1);     // coton peigné
+fillAll($('coloris'),COLORIS,0);
+fillAll($('finition'),FINITIONS,0);
+fillAll($('fournisseur'),FOURNISSEURS,0); // Portugal
+setOptions($('marquage'),MARQUAGES,[0,1,2,3,4,5],4); // broderie
+
+function refreshProduct(keep){
+  const p=+$('produit').value;
+  const tissus=TISSUS_PAR_PRODUIT[p];
+  const prevT=keep?+$('tissu').value:null;
+  setOptions($('tissu'),TISSUS,tissus,(prevT!=null&&tissus.includes(prevT))?prevT:(p===2?8:tissus[0]));
+  const coupes=PRODUITS[p][1];
+  const prevC=keep?+$('coupe').value:null;
+  setOptions($('coupe'),COUPES,coupes,(prevC!=null&&coupes.includes(prevC))?prevC:(coupes.includes(1)?1:coupes[0]));
+  const tsel=$('taille');tsel.innerHTML='';
+  const tailles=PRODUITS[p][2]?TAILLES:TAILLE_UNIQUE;
+  tailles.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t[0];tsel.appendChild(o);});
+  tsel.selectedIndex=PRODUITS[p][2]?1:0;
+  tsel.disabled=!PRODUITS[p][2];
+}
+refreshProduct(false);
+
+function positionnement(prix){
+  const min=15,max=130;
+  const pct=Math.max(0,Math.min(100,(prix-min)/(max-min)*100));
+  let tag;
+  if(prix<35) tag="<b>Accessible</b> — volume et premiers achats. Marge en € faible, il faut vendre beaucoup.";
+  else if(prix<70) tag="<b>Premium accessible</b> — le cœur du marché : un produit qui tient ses promesses à un prix juste.";
+  else if(prix<110) tag="<b>Premium affirmé</b> — positionnement type Mutimer / Twojeys. Le produit ET l'image doivent suivre.";
+  else tag="<b>Luxe / drop limité</b> — chaque pièce devient un objet rare. Communauté et désirabilité indispensables.";
+  return {pct,tag};
+}
+
+// renvoie un objet avec coûts min et max
+function costOf(){
+  const p=+$('produit').value, ti=+$('tissu').value, co=+$('coupe').value;
+  const ta=+$('taille').value, ma=+$('marquage').value, ne=+$('empl').value;
+  const mat=+$('matiere').value, col=+$('coloris').value, fin=+$('finition').value;
+  const fou=+$('fournisseur').value;
+  const qte=Math.max(1,parseInt($('qte').value)||1);
+
+  const tailleArr=PRODUITS[p][2]?TAILLES:TAILLE_UNIQUE;
+  const coefTaille=tailleArr[ta]?tailleArr[ta][1]:1.0;
+  const matMul=MATIERES[mat][1];
+  const fouMul=FOURNISSEURS[fou][1];
+  const deg=degressifCoef(qte);
+  const globalMul = coefTaille*matMul*fouMul*deg;
+
+  // vierge min/max
+  const vMin=TISSUS[ti][1][0]*globalMul, vMax=TISSUS[ti][1][1]*globalMul;
+  // coupe (% du vierge)
+  const cpct=COUPES[co][1];
+  const cMin=vMin*cpct, cMax=vMax*cpct;
+  // coloris + finitions (fixes, sensibles au dégressif léger)
+  const extra=(COLORIS[col][1]+FINITIONS[fin][1])*deg;
+  // marquage min/max par emplacement
+  const mMul=deg; // marquage aussi un peu dégressif
+  const mqMin=MARQUAGES[ma][1][0]>0?MARQUAGES[ma][1][0]*ne*mMul:0;
+  const mqMax=MARQUAGES[ma][1][1]>0?MARQUAGES[ma][1][1]*ne*mMul:0;
+  // emballage
+  const eMin=ANNEXES.emballage[0], eMax=ANNEXES.emballage[1];
+  // import (% sur le coût produit) selon fournisseur
+  const importPct=FOURNISSEURS[fou][3]/100;
+  // setup marquage réparti sur la quantité
+  const setup=MARQUAGES[ma][3];
+  const setupParPiece=setup>0?setup/qte:0;
+
+  const baseMin=vMin+cMin+extra+mqMin+eMin;
+  const baseMax=vMax+cMax+extra+mqMax+eMax;
+  const impMin=baseMin*importPct, impMax=baseMax*importPct;
+  const prodMin=baseMin+impMin+setupParPiece;
+  const prodMax=baseMax+impMax+setupParPiece;
+
+  return {p,ti,co,ta,ma,ne,mat,col,fin,fou,qte,coefTaille,deg,
+    vMin,vMax,cMin,cMax,extra,mqMin,mqMax,eMin,eMax,
+    impMin,impMax,setup,setupParPiece,importPct,
+    prodMin,prodMax,
+    prodMid:(prodMin+prodMax)/2};
+}
+
+function calc(){
+  const c=costOf();
+
+  // textes explicatifs
+  $('ex-produit').innerHTML=PRODUITS[c.p][3];   $('d-produit').innerHTML=PRODUITS[c.p][4];
+  $('ex-tissu').innerHTML=TISSUS[c.ti][2];      $('d-tissu').innerHTML=TISSUS[c.ti][3];
+  $('ex-coupe').innerHTML=COUPES[c.co][2];      $('d-coupe').innerHTML=COUPES[c.co][3];
+  $('ex-marquage').innerHTML=MARQUAGES[c.ma][4];$('d-marquage').innerHTML=MARQUAGES[c.ma][5];
+  $('ex-matiere').textContent=MATIERES[c.mat][2];
+  $('ex-coloris').textContent=COLORIS[c.col][2];
+  $('ex-finition').textContent=FINITIONS[c.fin][2];
+  $('ex-fournisseur').textContent=FOURNISSEURS[c.fou][4];
+  $('ex-qte').textContent='Dégressif appliqué : '+degressifLabel(c.qte)+'.';
+
+  $('c-vierge-note').textContent=' ('+(c.deg<1?degressifLabel(c.qte).split(' ')[0]+', ':'')+'matière ×'+MATIERES[c.mat][1]+')';
+
+  // lignes coûts (fourchettes)
+  $('c-vierge').textContent=rng(c.vMin,c.vMax);
+  $('c-coupe').textContent=(c.cMin>=0?'+ ':'− ')+rng(Math.abs(c.cMin),Math.abs(c.cMax));
+  $('c-extra').textContent=c.extra>0?'+ '+eur(c.extra):eur(0);
+  $('c-marq-n').textContent=MARQUAGES[c.ma][1][1]>0?'(×'+c.ne+')':'';
+  $('c-marq').textContent=rng(c.mqMin,c.mqMax);
+  $('c-emb').textContent=rng(c.eMin,c.eMax);
+  $('c-import').textContent='+ '+rng(c.impMin,c.impMax);  $('r-import').style.display=c.importPct>0?'':'none';
+  $('c-setup').textContent='+ '+eur(c.setupParPiece);     $('r-setup').style.display=c.setup>0?'':'none';
+  $('c-setup-note').textContent=c.setup>0?('setup '+eur(c.setup)+' ÷ '+c.qte+' pièces'):'';
+
+  // coûts cachés saisis
+  const port=num('port'), pub=num('pub');
+  $('c-port').textContent=eur(port); $('r-port').style.display=port>0?'':'none';
+  $('c-pub').textContent=eur(pub);   $('r-pub').style.display=pub>0?'':'none';
+
+  // ---- estimation des ventes / invendus ----
+  const estimOn = $('estim').checked;
+  const situ = +$('situation').value;
+  $('estim-wrap').style.opacity = estimOn ? '1' : '.45';
+  $('situation').disabled = !estimOn;
+  $('ex-estim').textContent = SITUATIONS[situ].note;
+
+  const vendues = estimOn ? ventesEstimees(c.qte, situ) : c.qte;
+  const invendus = c.qte - vendues;
+  const tauxInvendu = c.qte>0 ? invendus/c.qte : 0;
+
+  // le coût des pièces invendues (produites mais pas vendues) se répartit
+  // sur les pièces réellement vendues → surcoût par pièce vendue
+  const surcoutRetourMin = vendues>0 ? c.prodMin*invendus/vendues : 0;
+  const surcoutRetourMax = vendues>0 ? c.prodMax*invendus/vendues : 0;
+  $('c-retour').textContent='+ '+rng(surcoutRetourMin,surcoutRetourMax);
+  $('r-retour').style.display=invendus>0?'':'none';
+
+  const revientMin=c.prodMin+port+pub+surcoutRetourMin;
+  const revientMax=c.prodMax+port+pub+surcoutRetourMax;
+  $('c-total').textContent=rng(revientMin,revientMax);
+
+  // prix & TVA
+  const prixTTC=num('prix');
+  const tva=num('tva',0)/100;
+  const prixHT=prixTTC/(1+tva);
+  const fraisPaie=prixTTC*ANNEXES.fraisPaiement;
+
+  // marge nette = HT - revient - frais paiement
+  const margeMin=prixHT-revientMax-fraisPaie; // pire cas
+  const margeMax=prixHT-revientMin-fraisPaie; // meilleur cas
+  const margeMid=(margeMin+margeMax)/2;
+  const margePctMid=prixHT>0?margeMid/prixHT:0;
+  const margeBrutePct=prixHT>0?(prixHT-c.prodMid)/prixHT:0;
+  const coef=c.prodMid>0?prixHT/c.prodMid:0;
+
+  $('m-eur').textContent=eur(margeMid);
+  $('m-range').textContent='fourchette '+rng(margeMin,margeMax);
+  $('m-pct').textContent=(margePctMid*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' % du prix HT (net)';
+  $('m-ht').textContent=eur(prixHT);
+  $('m-coef').textContent=coef.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'x';
+  $('m-marquepct').textContent=(margeBrutePct*100).toLocaleString('fr-FR',{maximumFractionDigits:0})+' %';
+  $('m-eur').style.color=margeMid>=0?'var(--good)':'var(--thread)';
+
+  // verdict
+  let v;
+  if(margeMin<0 && margeMax<0) v="🚫 <b>Tu perds de l'argent</b> même dans le meilleur cas. Remonte le prix ou réduis un coût (grammage, marquage, matière, port).";
+  else if(margeMin<0) v="⚠️ <b>Zone risquée</b> : rentable dans le meilleur cas, perdant dans le pire. Sécurise tes coûts par des devis avant de lancer.";
+  else if(margePctMid<0.30) v="⚠️ <b>Marge serrée</b> ("+(margePctMid*100).toFixed(0)+" %). Viable seulement à gros volume. La moindre dépense imprévue te fait basculer.";
+  else if(margePctMid<0.45) v="🙂 <b>Marge correcte</b> ("+(margePctMid*100).toFixed(0)+" %). Tu gagnes sur chaque vente, garde de la place pour le marketing.";
+  else if(margePctMid<0.6) v="✅ <b>Bonne marge</b> ("+(margePctMid*100).toFixed(0)+" %). Confortable pour une marque qui démarre et réinvestit.";
+  else v="🌟 <b>Marge excellente</b> ("+(margePctMid*100).toFixed(0)+" %). Vérifie que ton prix reste crédible face à la concurrence.";
+  $('verdict').innerHTML=v;
+
+  // MOQ : max entre fournisseur et technique
+  const moqFou=FOURNISSEURS[c.fou][2], moqMa=MARQUAGES[c.ma][2];
+  const moq=Math.max(moqFou,moqMa);
+  const mw=$('moqwarn');
+  if(c.qte<moq){
+    let src = moqMa>moqFou ? ('la '+MARQUAGES[c.ma][0].split(' ')[0]) : ('ce fournisseur ('+FOURNISSEURS[c.fou][0].split(' ')[0]+')');
+    mw.innerHTML='📦 <b>Minimum de commande non atteint.</b> '+src+' demande environ <b>'+moq+' pièces</b> minimum — tu en prévois '+c.qte+'. Augmente la quantité ou change d\'option.';
+    mw.classList.add('show');
+  } else mw.classList.remove('show');
+
+  // ---- box d'estimation des ventes ----
+  $('e-prod').textContent = c.qte + ' pièce' + (c.qte>1?'s':'');
+  $('e-sold').textContent = vendues + ' pièce' + (vendues>1?'s':'');
+  const tauxV = c.qte>0 ? Math.round(vendues/c.qte*100) : 0;
+  $('e-rate').textContent = estimOn ? '('+tauxV+' % écoulé)' : '(tu pars du principe : tout vendu)';
+  $('e-fill').style.width = tauxV + '%';
+  if(!estimOn){
+    $('e-note').innerHTML='Estimation désactivée : le calcul suppose que tu vends <b>tout</b>. Active-la pour un scénario réaliste.';
+  } else if(invendus<=0){
+    $('e-note').innerHTML='✅ À ce volume, tu devrais <b>tout écouler</b> sans difficulté. Tu peux même tester un peu plus.';
+  } else {
+    $('e-note').innerHTML='⚠️ Tu risques de garder <b>'+invendus+' pièce'+(invendus>1?'s':'')+' sur les bras</b> ('+Math.round(tauxInvendu*100)+' % d\'invendus). Leur coût est reporté sur les pièces vendues. Réduire la quantité produite limiterait ce risque.';
+  }
+
+  // série, basée sur les VENTES estimées
+  const investMin=c.prodMin*c.qte, investMax=c.prodMax*c.qte; // tu produis tout : tu paies tout
+  // marge par pièce VENDUE (sans le surcoût retour, déjà compté via les invendus ci-dessous)
+  const margeVenduMin=prixHT-c.prodMax-fraisPaie;
+  const margeVenduMax=prixHT-c.prodMin-fraisPaie;
+  // marge totale série = marge sur les vendues − coût des invendus (perte sèche)
+  const totMin=margeVenduMin*vendues - c.prodMax*invendus;
+  const totMax=margeVenduMax*vendues - c.prodMin*invendus;
+  $('s-cout').textContent=rng0(investMin,investMax);
+  $('s-ca-label').textContent= estimOn ? 'CA TTC estimé' : 'CA TTC si tout vendu';
+  $('s-ca').textContent=eur0(prixTTC*vendues);
+  $('s-marge').textContent=rng0(totMin,totMax);
+
+  // seuil de rentabilité = combien de VENTES pour couvrir l'investissement total
+  // (borné : on ne peut pas vendre plus qu'on ne produit)
+  const investMid=(investMin+investMax)/2;
+  const margeVenduMid=(margeVenduMin+margeVenduMax)/2 + 0; // marge nette par pièce vendue
+  if(margeVenduMid>0){
+    const seuilBrut=Math.ceil(investMid/margeVenduMid);
+    if(seuilBrut<=vendues){
+      $('breakeven').innerHTML='Tu rentres dans tes frais dès <b>'+seuilBrut+' vente'+(seuilBrut>1?'s':'')+'</b> — et tu en estimes '+vendues+'. Le reste est du bénéfice.';
+    } else if(seuilBrut<=c.qte){
+      $('breakeven').innerHTML='⚠️ Il faut <b>'+seuilBrut+' ventes</b> pour être à l\'équilibre, mais tu n\'en estimes que '+vendues+'. À ce rythme, la série n\'est pas rentable : baisse la quantité, hausse le prix ou réduis les coûts.';
+    } else {
+      $('breakeven').innerHTML='🚫 Même en vendant toutes les '+c.qte+' pièces, tu ne couvres pas l\'investissement. Le prix est trop bas ou les coûts trop hauts.';
+    }
+  } else {
+    $('breakeven').innerHTML='À ce prix, chaque pièce vendue te fait <b style="color:var(--thread)">perdre de l\'argent</b>. Ajuste avant de lancer.';
+  }
+
+  const pos=positionnement(prixTTC);
+  $('pos-dot').style.left=pos.pct+'%';
+  $('pos-tag').innerHTML=pos.tag;
+}
+
+$('suggest').addEventListener('click',()=>{
+  const c=costOf();
+  const tva=num('tva',0)/100;
+  // prix TTC = coût moyen × coef × (1+TVA)
+  $('prix').value=Math.round(c.prodMid*COEF_SUGGERE*(1+tva));
+  calc();
+});
+$('produit').addEventListener('change',()=>{refreshProduct(true);calc();});
+document.querySelectorAll('select,input').forEach(el=>{el.addEventListener('input',calc);el.addEventListener('change',calc);});
+calc();
+</script>
+</body>
+</html>
